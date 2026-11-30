@@ -1,5 +1,8 @@
 # InvoiceGuard: Invoice vs PO Checker
 
+## Workflow Preview
+<img width="1661" height="816" alt="IMG_20261130_131543" src="https://github.com/user-attachments/assets/c4e24e87-9bb5-475a-9d56-cde9ad00dd51" />
+
 > **Design Principle:** AI reads the bill. Deterministic code checks the math against the PO. A human approves any mismatch.
 
 ## The Problem It Solves
