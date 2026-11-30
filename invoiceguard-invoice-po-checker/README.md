@@ -6,34 +6,26 @@
 > **Design Principle:** AI reads the bill. Deterministic code checks the math against the PO. A human approves any mismatch.
 
 ## The Problem It Solves
-Every week, finance and procurement teams receive vendor invoices (as PDFs or photos) and have to manually verify each one before paying:
-1. **Duplicate Bills:** *"Did we already process this exact invoice number?"*
-2. **PO Mismatches:** *"Does the vendor, PO number, and billed amount match what we actually ordered?"*
+Every week, finance and CA teams receive vendor invoices (as PDFs or photos) and have to verify each one before paying:
+1. **Duplicate Bills:** *"Did we already process this invoice number?"*
+2. **PO & GST Mismatches:** *"Do the vendor, taxable amount, GST rate/amount, and invoice total actually match the PO?"*
 
-Checking this by hand is slow, and letting a mismatched or duplicate invoice slip through costs real money.
+Checking this by hand is slow, and missing a duplicate bill or wrong GST calculation leaks money and causes compliance headaches.
 
-I built this **21-node n8n + OpenAI + Airtable** agent to automate the entire check: it reads incoming PDF or image invoices from Google Drive, compares them line-for-line against Purchase Orders in Airtable, auto-approves clean matches (and closes the PO), and pings a human on **Telegram** with **1-tap `Approve / Reject`** buttons whenever something looks off.
+I built this **21-node n8n + OpenAI + Airtable** agent to automate the check: it reads PDF or image invoices from Google Drive, compares **amount, GST, and vendor** against Purchase Orders in Airtable, verifies GST math (`taxable value × PO GST rate` + `taxable + GST = total`), auto-approves clean matches, and pings a human on **Telegram** with **1-tap `Approve / Reject`** buttons for any mismatch.
 
 ---
 
-## How It Works (In Plain English)
-
-1. **Read the New Bill (`New Invoice in Drive` → `Supported File?` → `Read PDF (AI)` / `Read Image (AI)` → `Clean AI Output`)**
-   - Watches a Google Drive intake folder for new vendor bills, filters for supported file types, and downloads the file.
-   - Routes PDFs and photos (`Is PDF?`) to the right OpenAI extractor (`Read PDF (AI)` vs `Read Image (AI)`), then standardizes the extracted invoice number, vendor, PO reference, and total amount (`Clean AI Output`).
-2. **Check & Auto-Approve (`Find Duplicate` → `Find PO` → `Run Checks` → `All Good?`)**
-   - Searches Airtable for duplicate invoice numbers (`Find Duplicate`) and looks up the matching Purchase Order (`Find PO`).
-   - `Run Checks` validates vendor, amount, PO existence, and duplicate status deterministically in JavaScript.
-   - **Clean match:** Saves the invoice as Approved (`Save as Approved`), writes an audit record (`Audit: Auto`), and marks the PO closed (`Close PO`).
-3. **Review Mismatches on Telegram (`Save as Flagged` → `Ask on Telegram` → `Update Decision` → `Close PO (Manual)`)**
-   - **Mismatch, missing PO, or duplicate:** Saves the bill as Flagged (`Save as Flagged`) and sends a **1-tap `Approve / Reject`** card to Telegram (`Ask on Telegram`).
-   - Records the human decision in Airtable (`Update Decision` + `Audit: Human`) and closes the PO only if approved (`Approved & Has PO?` → `Close PO (Manual)`).
+## How It Works
+1. **Read the New Bill:** Watches Google Drive for PDF or photo invoices, extracts GST/PO fields with OpenAI, and normalizes the JSON.
+2. **Check & Auto-Approve:** Checks Airtable for duplicates, validates vendor, amount (1% tolerance), and GST math against the PO, auto-approves clean matches, logs an audit trail, and closes the PO.
+3. **Review Mismatches on Telegram:** Logs flagged bills, sends a 1-tap `Approve / Reject` card on Telegram, records the human decision in Airtable, and closes the PO if approved.
 
 ---
 
 ## Tech Stack
 - **Orchestration:** n8n (21 functional nodes, 3 color-coded stages)
-- **Document & Vision AI:** OpenAI (PDF text/vision + image invoice extraction)
+- **Document & Vision AI:** OpenAI (PDF & image Indian GST invoice extraction)
 - **Database & Audit Trail:** Airtable (Invoices, Purchase Orders, Audit Log)
 - **Intake & HITL Approval:** Google Drive + Telegram Bot API (`sendAndWait` approval)
 
