@@ -13,6 +13,7 @@ Production-grade **n8n** workflows engineered with structured JSON outputs, pre-
 | 3 | **[Store Inventory & Coaching Agent](./store-inventory-coaching-agent/)** | n8n, Supabase, Gemini 2.5 Flash + `gpt-4o-mini` Fallback, Telegram HITL Transfer Approvals | **Working Demo** |
 | 4 | **[Ask-Your-Sales-Data Agent](./ask-your-sales-data-agent/)** | n8n, DeepSeek Chat + `gpt-4o-mini` Fallback, Supabase, Slack, WhatsApp, Web Chat, SQL/PII Guardrails | **Working Demo** |
 | 5 | **[InvoiceGuard: Invoice vs PO Checker](./invoiceguard-invoice-po-checker/)** | n8n, OpenAI PDF/Vision AI, Google Drive, Airtable, Telegram HITL Approval & Audit Log | **Working Demo** |
+| 6 | **[Speed-to-Lead System (Notion)](./speed-to-lead-notion/)** | n8n, DeepSeek Chat, Notion CRM, Gmail HTML, Telegram Alerts | **Working Demo** |
 
 ---
 
