@@ -1,4 +1,5 @@
 # Speed-to-Lead System (Notion)
+## Workflow Preview <img width="1141" height="685" alt="Screenshot 2026-12-05 200249" src="https://github.com/user-attachments/assets/da7b9437-ebeb-44de-bb62-747958047c05" />
 
 > **Design Principle:** Code validates and deduplicates. AI scores intent and drafts the reply. Notion tracks every step, and Telegram alerts you when a hot lead lands or anything breaks.
 
