@@ -1,25 +1,46 @@
 # Speed-to-Lead System (Notion)
 
-An end-to-end **n8n** speed-to-lead automation that captures incoming leads, deduplicates against **Notion CRM**, scores intent with **DeepSeek AI**, sends branded **HTML Gmail replies** in seconds, runs **3-step automated follow-ups**, and alerts the owner on **Telegram**.
+> **Design Principle:** Code validates and deduplicates. AI scores intent and drafts the reply. Notion tracks every step, and Telegram alerts you when a hot lead lands or anything breaks.
 
-## Architecture
+## The Problem It Solves
+Every inbound lead loses value the longer it sits unanswered:
+1. **Slow First Response:** *"Who is going to reply to this form submission within 60 seconds?"*
+2. **Dropped Follow-ups & Spam Waste:** *"Did we follow up with warm leads, and are we accidentally emailing spam or people who already booked?"*
 
-1. **Real-Time Lead Intake & Instant Reply**
-   - Triggers via `POST /lead-intake` webhook or `Lead Form Trigger`.
-   - Normalizes fields, validates email, and checks **Notion** for duplicates.
-   - Scores intent (`0–100`), summarizes the lead, and drafts a personalized reply with **DeepSeek Chat**.
-   - Sends a responsive **HTML email** via **Gmail** with a **Book a Call** CTA, updates Notion, and sends a **Telegram** alert for Hot leads (`score >= 70`).
+Doing this manually is slow, and generic auto-responders feel robotic.
 
-2. **Automated Follow-ups + Stop Signals**
-   - Runs **hourly (9 AM – 7 PM IST)** for Warm/Hot leads (`Intent != Low`) due for follow-up.
-   - Sends up to **3 AI-written follow-ups** (Days 1, 3, 7) via **Gmail**.
-   - Listens on `POST /lead-update` (supports **Cal.com** webhooks) for `booked`, `replied`, or `optout` signals to immediately stop future follow-ups.
+I built this **43-node n8n + DeepSeek + Notion + Gmail** system to automate the entire lifecycle: it validates and deduplicates incoming leads, scores buying intent (`0–100`), sends a personalized **HTML Gmail reply** with a **Book a Call** button in under 10 seconds, runs a **3-step follow-up sequence** for Warm/Hot leads only, and stops automatically on booking, reply, or opt-out.
 
-3. **Ops, Error Alerts & Daily Report**
-   - `errorTrigger` pings **Telegram** on any workflow failure.
-   - Daily **9 PM IST** schedule summarizes today's leads (new, contacted, hot, booked, errors) to **Telegram**.
+---
 
-## Setup
+## How It Works
+1. **Real-Time Lead Intake & Instant Reply:** Captures leads via `POST /lead-intake` webhook or `Lead Form Trigger`, validates the email, checks Notion for duplicates, scores intent (`0–100`) with DeepSeek, sends a branded HTML email via Gmail, and pings Telegram for Hot leads (`score >= 70`).
+2. **Automated Follow-ups + Stop Signals:** Runs hourly (9 AM – 7 PM IST) for Warm/Hot leads (`Intent != Low`), sends up to 3 AI-written follow-ups (Days 1, 3, 7), and listens on `POST /lead-update` (supports Cal.com webhooks) for `booked`, `replied`, or `optout` signals to stop future emails.
+3. **Ops, Error Alerts & Daily Report:** Pings Telegram immediately on any workflow error (`errorTrigger`) and sends a daily 9 PM IST summary report (new, contacted, hot, booked, errors) as a heartbeat.
+
+---
+
+## Tech Stack
+- **Orchestration:** n8n (43 functional nodes, 3 color-coded stages)
+- **AI Scoring & Copywriting:** DeepSeek Chat (`deepseek-v4.1-flash-1017`)
+- **CRM & State:** Notion Database (`Speed-to-Lead CRM`)
+- **Email & Alerts:** Gmail (responsive HTML templates) + Telegram Bot API
+
+---
+
+## Notion Setup (Required Database & Fields)
+
+| Category | Fields |
+|---|---|
+| **Lead Info** | `Name` (Title), `Email`, `Phone`, `Source` (`Web Form`, `Instagram`, `Email`, `Telegram`, `Meta Ads`), `Message`, `Lead Key` |
+| **AI & Status** | `Status` (`New`, `Contacted`, `Hot`, `Booked`, `Lost`, `Error`), `Score` (Number), `Intent` (`High`, `Medium`, `Low`), `AI Summary` |
+| **Follow-up & Ops** | `Follow-up Step` (Number), `Last Contact` (Date), `Next Follow-up` (Date), `Replied` (Checkbox), `Opted Out` (Checkbox), `Error Note` |
+
+## Known Limitations
+- **Single-model AI:** Uses DeepSeek Chat with `retryOnFail` and a deterministic fallback template if JSON parsing fails (no secondary LLM provider).
+- **Webhook-based stop signals:** Relies on `POST /lead-update` (or Cal.com webhooks) to mark leads as `Booked`, `Replied`, or `Opted Out` rather than polling your Gmail inbox.
+
+## Quick Setup
 1. Import [`workflow.json`](./workflow.json) into n8n.
-2. Connect your **Notion**, **Gmail**, **Telegram**, and **DeepSeek** credentials.
-3. Replace `YOUR_NOTION_DATABASE_ID`, `YOUR_TELEGRAM_CHAT_ID`, and `bookingLink` in **Normalize Lead** and **Extract Lead Fields**.
+2. Create the Notion database above and connect your **Notion**, **Gmail**, **Telegram**, and **DeepSeek** credentials.
+3. Update `YOUR_NOTION_DATABASE_ID`, `YOUR_TELEGRAM_CHAT_ID`, `businessName`, and `bookingLink` in **Normalize Lead** and **Extract Lead Fields**.
